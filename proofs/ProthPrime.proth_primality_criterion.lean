@@ -10,13 +10,11 @@ theorem OMA.solution : type_of% @ProthPrime.proth_primality_criterion := by
   generalize hN : k * 2 ^ (m + 1) + 1 = N
   refine ⟨fun hp => ?_, fun ⟨a, ha⟩ => ?_⟩
   · have := Fact.mk hp
-    obtain ⟨a, ha⟩ := FiniteField.exists_nonsquare (F := ZMod N)
-      (by rw [ZMod.ringChar_zmod_n]; omega)
-    have h0 : a ≠ 0 := fun h => ha (h ▸ .zero)
+    have hF : ringChar (ZMod N) ≠ 2 := by rw [ZMod.ringChar_zmod_n]; omega
+    obtain ⟨a, ha⟩ := quadraticChar_exists_neg_one hF
     exact ⟨a, by
-      rw [show (N - 1) / 2 = N / 2 by omega]
-      exact (ZMod.pow_div_two_eq_neg_one_or_one N h0).resolve_left
-        fun h => ha ((ZMod.euler_criterion N h0).mpr h)⟩
+      simpa [ha, ZMod.card, show (N - 1) / 2 = N / 2 by omega] using
+        (quadraticChar_eq_pow_of_char_ne_two' hF a).symm⟩
   · by_contra hnp
     have hq := Nat.minFac_prime (by omega : N ≠ 1)
     have hqd := Nat.minFac_dvd N
@@ -30,6 +28,6 @@ theorem OMA.solution : type_of% @ProthPrime.proth_primality_criterion := by
     have ho : orderOf c = 2 ^ (m + 1) := orderOf_eq_prime_pow
       (by rw [hc]; exact ZMod.neg_one_ne_one) (by rw [pow_succ, pow_mul, hc]; norm_num)
     have := Nat.add_le_of_le_sub hq.pos (Nat.le_of_dvd (Nat.sub_pos_of_lt hq.one_lt)
-      (ho ▸ ZMod.orderOf_dvd_card_sub_one fun h =>
-        pow_ne_zero _ two_ne_zero (by rw [← ho, h, orderOf_zero])))
+      (ho ▸ ZMod.orderOf_dvd_card_sub_one fun h => by simpa [h] using ho.symm))
     nlinarith
+
