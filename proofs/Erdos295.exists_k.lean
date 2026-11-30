@@ -25,7 +25,7 @@ private theorem egypt (a : ℕ) : ∀ b K : ℕ, 0 < K → a * K < b →
     obtain ⟨S, hS, hs⟩ := ih (a * d - b) (by omega) (b * d) d (by omega)
       (Nat.mul_lt_mul_of_pos_right (by omega) (by omega))
     refine ⟨insert d S, ?_, ?_⟩
-    · simp only [mem_insert, forall_eq_or_imp]; exact ⟨hKd, fun s h => hKd.trans (hS s h)⟩
+    · grind
     · rw [sum_insert fun h => lt_irrefl d (hS d h), hs, Nat.cast_sub (by omega)]
       have hb : (b : ℚ) ≠ 0 := by exact_mod_cast (show b ≠ 0 by omega)
       have hd : (d : ℚ) ≠ 0 := by exact_mod_cast (show d ≠ 0 by omega)
@@ -68,8 +68,7 @@ private theorem egypt_unit (N : ℕ) (hN : 2 ≤ N) :
   refine ⟨Ico N (k + N) ∪ S, ?_, ?_⟩
   · simp only [mem_union, mem_Ico]
     grind
-  · rw [sum_union (disjoint_left.2 fun n hn hn' => by
-      have := (mem_Ico.1 hn).2; have := hS n hn'; omega), hsum, ← hr, sum_Ico_eq_sum_range]
+  · rw [sum_union (by grind [disjoint_left]), hsum, ← hr, sum_Ico_eq_sum_range]
     simp [p, r, add_comm]
 
 theorem OMA.solution : type_of% @Erdos295.exists_k := by
@@ -77,5 +76,7 @@ theorem OMA.solution : type_of% @Erdos295.exists_k := by
   obtain ⟨S, hS, hsum⟩ := egypt_unit (max N 2) (le_max_right _ _)
   let e := S.orderIsoOfFin rfl
   refine ⟨S.card, fun i => e i, fun i => (le_max_left _ _).trans (hS _ (e i).2), e.strictMono, ?_⟩
-  rw [e.toEquiv.sum_comp, sum_coe_sort]
-  exact_mod_cast hsum
+  have hreal : ∑ s ∈ S, (1 / s : ℝ) = 1 := by simpa using congrArg (Rat.cast : ℚ → ℝ) hsum
+  refine Eq.trans ?_ hreal
+  rw [← sum_coe_sort S]
+  exact Fintype.sum_equiv e.toEquiv _ _ fun _ => rfl
